@@ -2,6 +2,9 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 
+// Vercel uses VITE_API_URL; local development falls back to localhost.
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
 function App() {
   const [activePage, setActivePage] = useState('Dashboard')
   const [method, setMethod] = useState('GET')
@@ -21,8 +24,8 @@ function App() {
     const fetchData = async () => {
       try {
         const [historyResponse, collectionsResponse] = await Promise.all([
-          fetch('http://localhost:5000/api/requests'),
-          fetch('http://localhost:5000/api/collections')
+          fetch(`${API_BASE_URL}/api/requests`),
+          fetch(`${API_BASE_URL}/api/collections`)
         ])
 
         const historyResult = await historyResponse.json()
@@ -119,7 +122,7 @@ function App() {
 
       setResponse(resultData)
 
-      const historyResponse = await fetch('http://localhost:5000/api/requests', {
+      const historyResponse = await fetch(`${API_BASE_URL}/api/requests`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -154,7 +157,7 @@ function App() {
       })
 
       try {
-        const historyResponse = await fetch('http://localhost:5000/api/requests', {
+        const historyResponse = await fetch(`${API_BASE_URL}/api/requests`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -204,7 +207,7 @@ function App() {
     }
 
     try {
-      const response = await fetch('http://localhost:5000/api/collections', {
+      const response = await fetch(`${API_BASE_URL}/api/collections`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -435,7 +438,7 @@ function App() {
         </div>
         <button className="secondary-btn" onClick={async () => {
           try {
-            const result = await fetch('http://localhost:5000/api/requests', { method: 'DELETE' })
+            const result = await fetch(`${API_BASE_URL}/api/requests`, { method: 'DELETE' })
             const data = await result.json()
             if (!result.ok || !data.success) throw new Error(data.message || 'Could not clear history')
             setHistory([])
@@ -503,7 +506,7 @@ function App() {
                   className="danger-btn"
                   onClick={async () => {
                     try {
-                      const result = await fetch(`http://localhost:5000/api/collections/${item.collectionId}`, {
+                      const result = await fetch(`${API_BASE_URL}/api/collections/${item.collectionId}`, {
                         method: 'DELETE'
                       })
                       const data = await result.json()
@@ -595,12 +598,12 @@ function App() {
           className="danger-btn"
           onClick={async () => {
             try {
-              const historyResult = await fetch('http://localhost:5000/api/requests', { method: 'DELETE' })
+              const historyResult = await fetch(`${API_BASE_URL}/api/requests`, { method: 'DELETE' })
               if (!historyResult.ok) throw new Error('Could not clear request history')
 
               const collectionIds = [...new Set(collections.map(item => item.collectionId))]
               const deleteResults = await Promise.all(collectionIds.map(id =>
-                fetch(`http://localhost:5000/api/collections/${id}`, { method: 'DELETE' })
+                fetch(`${API_BASE_URL}/api/collections/${id}`, { method: 'DELETE' })
               ))
               if (deleteResults.some(result => !result.ok)) throw new Error('Could not clear saved collections')
 
