@@ -1,35 +1,63 @@
+
 const express = require('express')
 const router = express.Router()
 
+const mongoose = require('mongoose')
 const Collection = require('../models/Collection')
 
 // Create a new collection
 router.post('/', async (req, res) => {
   try {
-    const { name, description, requests } = req.body
+    const { name, description, requests } = req.body || {}
 
-    if (!name || !name.trim()) {
+    // Validate collection name
+    if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Collection name is required'
       })
     }
 
+    // Validate description
+    if (
+      description !== undefined &&
+      typeof description !== 'string'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be a string'
+      })
+    }
+
+    // Validate requests
+    if (
+      requests !== undefined &&
+      !Array.isArray(requests)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Requests must be an array'
+      })
+    }
+
     const collection = await Collection.create({
-      name,
-      description,
-      requests
+      name: name.trim(),
+      description: description || '',
+      requests: requests || []
     })
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: 'Collection created successfully',
       data: collection
     })
+
   } catch (error) {
-    res.status(400).json({
+    console.error('Create collection error:', error.message)
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: 'Failed to create collection'
     })
   }
 })
@@ -37,17 +65,21 @@ router.post('/', async (req, res) => {
 // Get all collections
 router.get('/', async (req, res) => {
   try {
-    const collections = await Collection.find().sort({ createdAt: -1 })
+    const collections = await Collection.find()
+      .sort({ createdAt: -1 })
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: collections.length,
       data: collections
     })
+
   } catch (error) {
-    res.status(500).json({
+    console.error('Get collections error:', error.message)
+
+    return res.status(500).json({
       success: false,
-      message: error.message
+      message: 'Failed to retrieve collections'
     })
   }
 })
@@ -55,7 +87,17 @@ router.get('/', async (req, res) => {
 // Delete a collection
 router.delete('/:id', async (req, res) => {
   try {
-    const collection = await Collection.findByIdAndDelete(req.params.id)
+    const { id } = req.params
+
+    // Validate MongoDB ObjectId
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid collection ID'
+      })
+    }
+
+    const collection = await Collection.findByIdAndDelete(id)
 
     if (!collection) {
       return res.status(404).json({
@@ -64,14 +106,17 @@ router.delete('/:id', async (req, res) => {
       })
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: 'Collection deleted successfully'
     })
+
   } catch (error) {
-    res.status(400).json({
+    console.error('Delete collection error:', error.message)
+
+    return res.status(500).json({
       success: false,
-      message: 'Invalid collection ID'
+      message: 'Failed to delete collection'
     })
   }
 })
